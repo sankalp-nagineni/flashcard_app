@@ -1,8 +1,14 @@
 import { Router } from 'express'
-import bcrypt from 'bcryptjs'
+import { OAuth2Client } from 'google-auth-library'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne, execute } from '../db/init.js'
 import { generateToken, authenticateToken } from '../middleware/auth.js'
+
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID
+if (!GOOGLE_CLIENT_ID) {
+  throw new Error('GOOGLE_CLIENT_ID must be set')
+}
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID)
 
 const router = Router()
 
@@ -15,18 +21,21 @@ router.post('/google', async (req, res) => {
       return res.status(400).json({ error: 'Google credential required' })
     }
 
-    // Decode the JWT token from Google (the payload is base64 encoded)
-    const parts = credential.split('.')
-    if (parts.length !== 3) {
-      return res.status(400).json({ error: 'Invalid credential format' })
+    // Check Google's signature, expiry and audience before trusting any claim
+    let payload
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: GOOGLE_CLIENT_ID,
+      })
+      payload = ticket.getPayload()
+    } catch (err) {
+      return res.status(403).json({ error: 'Invalid Google credential' })
     }
 
-    // Decode payload (middle part)
-    const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString())
-    
-    const { sub: googleId, email, name, picture } = payload
+    const { sub: googleId, email, email_verified: emailVerified, name, picture } = payload
 
-    if (!googleId || !email) {
+    if (!googleId || !email || !emailVerified) {
       return res.status(400).json({ error: 'Invalid Google token' })
     }
 
