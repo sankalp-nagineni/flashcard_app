@@ -1,136 +1,63 @@
 # Flashcard App
 
-A flashcard app I built because Quizlet started charging too much.
+**I built this because Quizlet started charging too much.**
 
-## What it does
+A full-stack study app with image cards, three study modes, progress tracking and public sets that other people can copy.
 
-- Create flashcard sets with text and images
-- Multiple study modes:
-  - **Learn** – multiple choice with smart card scheduling
-  - **Write** – type your answers (it forgives typos)
-  - **Test** – timed quizzes
-- Answer with the term or the definition
-- Track your progress over time
-- Share sets publicly so others can copy them
-- Confetti when you get 100% (because why not)
+**Status:** runs locally. There is no public version right now.
 
-## Tech stack
+## Study modes
 
-| What | Why |
-|------|-----|
-| React | Frontend |
-| Express.js | Backend API |
-| PostgreSQL | Database |
-| Google OAuth | Sign-in without passwords |
+- **Learn:** multiple choice. Cards you miss come up more often.
+- **Write:** type the answer. Capital letters and punctuation don't matter, but spelling does.
+- **Test:** a timed quiz.
 
-## Running it locally
+There's also confetti when you get 100%.
 
-### 1. Clone it
+## How it's built
+
+| Part | Tool |
+|---|---|
+| Frontend | React and Vite |
+| Backend | Express |
+| Database | PostgreSQL |
+| Sign-in | Google |
+
+**Choosing what to study:** each card gets a weight based on your past accuracy. New cards start high, and cards you usually get right drop but never reach zero.
+
+**A security bug I fixed:** the first version read Google's sign-in token without checking that Google had signed it, so a fake token could have worked. The server now checks the signature, the intended app and that the email is verified. It also won't start without its own secret key. `backend/test/auth.test.js` covers these token checks.
+
+## Run it
+
+You need Node 20.6+, PostgreSQL and a Google OAuth client ID.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/flashcard_app.git
+git clone https://github.com/sankalp-nagineni/flashcard_app.git
 cd flashcard_app
-```
+createdb flashcard_db
 
-### 2. Backend setup
-
-```bash
+# Terminal 1
 cd backend
 npm install
-```
+cp .env.example .env        # then fill it in
+npm run dev
 
-Create a `.env` file:
-
-```env
-PORT=3001
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=your_postgres_user
-DB_PASSWORD=your_postgres_password
-DB_NAME=flashcard_db
-JWT_SECRET=any-random-string-here
-GOOGLE_CLIENT_ID=your-google-client-id
-```
-
-Start it:
-
-```bash
-npm start
-```
-
-### 3. Frontend setup
-
-```bash
+# Terminal 2, from the project folder
 cd frontend
 npm install
+npm run dev
 ```
 
-Create a `.env` file:
+Create `frontend/.env` before starting the frontend:
 
 ```env
 VITE_API_URL=http://localhost:3001/api
 VITE_GOOGLE_CLIENT_ID=your-google-client-id
 ```
 
-Start it:
+Tables are created the first time the backend starts. Run the sign-in tests with `npm test` in `backend`.
 
-```bash
-npm run dev
-```
+## Limitations
 
-### 4. Open http://localhost:5173
-
-Should be good to go.
-
-## Database
-
-Tables get created automatically on first run. If you want to set it up manually:
-
-```sql
-CREATE DATABASE flashcard_db;
-```
-
-The backend handles the rest.
-
-## Deploying
-
-**Backend:** Railway, Render, or any Node.js host  
-**Frontend:** Vercel, Netlify, or anywhere that serves static files  
-**Database:** Railway Postgres, Supabase, or AWS RDS
-
-Update your environment variables for production.
-
-## Project structure
-
-```
-flashcard_app/
-├── backend/
-│   └── src/
-│       ├── routes/      # API endpoints
-│       ├── middleware/  # Auth
-│       └── db/          # Database setup
-├── frontend/
-│   └── src/
-│       ├── components/  # React components
-│       ├── context/     # Auth context
-│       └── api/         # API client
-└── README.md
-```
-
-## Why I built this
-
-I wanted a flashcard app that:
-- Doesn't cost money
-- Looks decent
-- Actually helps me learn
-- I could change however I want
-
-So I made one.
-
-## License
-
-MIT. Do whatever you want with it.
-
-## Questions?
-
-Open an issue or fork it.
+- Sign-in is the only part with automated tests.
+- Images are stored in the database, which wouldn't scale to many users.
